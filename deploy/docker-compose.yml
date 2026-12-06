@@ -1,0 +1,98 @@
+# ---------------------------------------------------------------------------
+# Production core stack. Apps are added from deploy/generated/compose.apps.yml (make render).
+#   make prod-up      → docker compose --env-file deploy/.env -f docker-compose.yml -f generated/compose.apps.yml up -d
+# Zero published ports: the only way in is the Cloudflare Tunnel (outbound connection from cloudflared).
+# ---------------------------------------------------------------------------
+name: beta
+
+services:
+  cloudflared:
+    # Pin to a digest after the first pull:  docker inspect --format='{{index .RepoDigests 0}}' cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+      TUNNEL_METRICS: 127.0.0.1:2000
+    networks: [edge]
+    user: "65532:65532"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      resources:
+        limits: { memory: 128m, cpus: "0.5" }
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    depends_on:
+      caddy:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN}
+      PORTAL_HOST: ${PORTAL_HOST}
+      ADMIN_HOST: ${ADMIN_HOST}
+      SITE_SCHEME: http
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./generated/apps.caddy:/etc/caddy/apps.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge, backend, apps]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      resources:
+        limits: { memory: 256m, cpus: "1.0" }
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "--header=Host: ${PORTAL_HOST}", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      portal:
+        condition: service_healthy
+
+  portal:
+    build: ../portal
+    image: beta-portal:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APPS_FILE: /config/apps.yml
+      DB_PATH: /data/portal.db
+      PUBLIC_SCHEME: https
+    volumes:
+      - ./apps.yml:/config/apps.yml:ro
+      - portal_data:/data
+    networks: [backend]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      resources:
+        limits: { memory: 384m, cpus: "1.0", pids: 256 }
+    logging: *logging
+
+networks:
+  edge:            # cloudflared ↔ caddy
+  backend:         # caddy ↔ portal (portal needs egress for SMTP / Meta / Turnstile)
+  apps:            # caddy ↔ apps; no internet for apps unless they opt into `egress: true`
+    internal: true
+  egress:          # apps that need outbound internet
+
+volumes:
+  caddy_data:
+  caddy_config:
+  portal_data:

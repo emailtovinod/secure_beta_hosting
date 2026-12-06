@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Production Caddyfile. Caddy listens on plain HTTP *inside* the Docker network;
+# TLS is terminated at Cloudflare's edge and the tunnel carries traffic to us.
+# Routing is by Host header: portal, admin, and one block per app (generated).
+# ---------------------------------------------------------------------------
+{
+	auto_https off
+	admin off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+(security_headers) {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
+# One app behind the portal gate. Usage: import beta_app <service>:<port>
+(beta_app) {
+	import security_headers
+	log {
+		output stdout
+		format json
+	}
+	# Never trust identity headers supplied by the client.
+	request_header -X-Beta-User-Id
+	request_header -X-Beta-User-Email
+	request_header -X-Beta-User-Phone
+	request_header -X-Beta-User-Name
+	request_header -X-Beta-User-Admin
+	request_header -X-Beta-App
+	# Ask the portal on every request. 200 → copy identity headers and proxy; 302/404 → returned to the browser.
+	forward_auth portal:8000 {
+		uri /auth/verify
+		copy_headers X-Beta-User-Id X-Beta-User-Email X-Beta-User-Phone X-Beta-User-Name X-Beta-User-Admin X-Beta-App
+	}
+	reverse_proxy {args[0]} {
+		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+	}
+}
+
+{$SITE_SCHEME}://{$PORTAL_HOST} {
+	import security_headers
+	log {
+		output stdout
+		format json
+	}
+	reverse_proxy portal:8000
+}
+
+{$SITE_SCHEME}://{$ADMIN_HOST} {
+	import security_headers
+	log {
+		output stdout
+		format json
+	}
+	reverse_proxy portal:8000
+}
+
+# One block per app, generated from deploy/apps.yml
+import /etc/caddy/apps.caddy
+
+# Anything else (unknown subdomain via the wildcard route) → 404, nothing leaks.
+{$SITE_SCHEME}:// {
+	respond "Not found" 404
+}

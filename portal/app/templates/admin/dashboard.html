@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Admin · Beta Portal{% endblock %}
+{% block content %}
+{% set active = 'dashboard' %}{% include "admin/_nav.html" %}
+<h1>Dashboard</h1>
+<div class="tiles">
+  <div class="tile"><span class="n">{{ s.pending_requests }}</span><span class="l">pending requests</span></div>
+  <div class="tile"><span class="n">{{ s.user_counts.approved }}</span><span class="l">approved testers</span></div>
+  <div class="tile"><span class="n">{{ s.dau }}</span><span class="l">active today</span></div>
+  <div class="tile"><span class="n">{{ s.wau }}</span><span class="l">active last 7 days</span></div>
+</div>
+<div class="charts">
+  <figure class="viz-root"><figcaption>Active testers per day (14d)</figcaption>{{ chart_active|safe }}</figure>
+  <figure class="viz-root"><figcaption>App requests per day (14d)</figcaption>{{ chart_requests|safe }}</figure>
+</div>
+<h2>Pending requests</h2>
+{% if pending %}
+<table class="tbl">
+<thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Apps</th><th>Message</th><th></th></tr></thead>
+<tbody>
+{% for r in pending %}
+<tr>
+  <td class="nowrap">{{ r.created_at[:16].replace('T',' ') }}</td>
+  <td>{{ r.user_name }}</td>
+  <td>{{ r.email or '' }}{% if r.email and r.phone %}<br>{% endif %}{{ r.phone or '' }}</td>
+  <td>{{ json.loads(r.requested_apps)|join(', ') }}</td>
+  <td class="clip">{{ r.message }}</td>
+  <td><a class="btn small" href="/admin/requests/{{ r.id }}">Review</a></td>
+</tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p class="muted">Nothing waiting. 🎉</p>{% endif %}
+{% endblock %}

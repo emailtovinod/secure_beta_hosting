@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Apps · Admin{% endblock %}
+{% block content %}
+{% set active = 'apps' %}{% include "admin/_nav.html" %}
+<h1>Apps</h1>
+<p class="muted">Apps are defined in <code>deploy/apps.yml</code>. Use the switch to put one into maintenance without redeploying; the file wins on restart only if it disables the app.</p>
+<table class="tbl">
+<thead><tr><th>Name</th><th>URL</th><th>Access</th><th>Grants</th><th>State</th><th></th></tr></thead>
+<tbody>
+{% for a in rows %}
+<tr>
+  <td><strong>{{ a.name }}</strong><br><span class="muted small">{{ a.description }}</span></td>
+  <td><a href="{{ settings.app_url(a.slug) }}">{{ a.slug }}.{{ settings.base_domain }}</a></td>
+  <td>{{ a.access }}</td>
+  <td>{{ a.grants }}</td>
+  <td>{% if a.enabled %}<span class="tag approved">enabled</span>{% else %}<span class="tag revoked">disabled</span>{% endif %}</td>
+  <td><form method="post" action="/admin/apps/{{ a.slug }}/toggle" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn small" type="submit">{{ 'Disable' if a.enabled else 'Enable' }}</button></form></td>
+</tr>
+{% endfor %}
+</tbody></table>
+{% endblock %}

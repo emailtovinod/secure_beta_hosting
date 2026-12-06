@@ -1,0 +1,56 @@
+# ---------------------------------------------------------------------------
+# Local Caddyfile: same routing as production, but Caddy terminates TLS itself with its
+# internal CA (https://beta.local.test etc.), because there is no Cloudflare in front.
+# ---------------------------------------------------------------------------
+{
+	local_certs
+	admin off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+(security_headers) {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
+(beta_app) {
+	import security_headers
+	log {
+		output stdout
+		format json
+	}
+	request_header -X-Beta-User-Id
+	request_header -X-Beta-User-Email
+	request_header -X-Beta-User-Phone
+	request_header -X-Beta-User-Name
+	request_header -X-Beta-User-Admin
+	request_header -X-Beta-App
+	forward_auth portal:8000 {
+		uri /auth/verify
+		copy_headers X-Beta-User-Id X-Beta-User-Email X-Beta-User-Phone X-Beta-User-Name X-Beta-User-Admin X-Beta-App
+	}
+	reverse_proxy {args[0]}
+}
+
+{$SITE_SCHEME}://{$PORTAL_HOST} {
+	import security_headers
+	reverse_proxy portal:8000
+}
+
+{$SITE_SCHEME}://{$ADMIN_HOST} {
+	import security_headers
+	reverse_proxy portal:8000
+}
+
+import /etc/caddy/apps.caddy
+
+# Unknown hostnames: plain-HTTP catch-all (unknown TLS names simply fail the handshake locally).
+http:// {
+	respond "Not found" 404
+}

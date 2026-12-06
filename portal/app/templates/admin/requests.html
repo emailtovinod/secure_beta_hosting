@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Requests · Admin{% endblock %}
+{% block content %}
+{% set active = 'requests' %}{% include "admin/_nav.html" %}
+<h1>Access requests</h1>
+<p class="filters">
+  <a href="?status=pending" {% if status=='pending' %}class="on"{% endif %}>Pending</a>
+  <a href="?status=approved" {% if status=='approved' %}class="on"{% endif %}>Approved</a>
+  <a href="?status=denied" {% if status=='denied' %}class="on"{% endif %}>Denied</a>
+</p>
+<table class="tbl">
+<thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Apps</th><th>Status</th><th></th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr>
+  <td class="nowrap">{{ r.created_at[:16].replace('T',' ') }}</td>
+  <td><a href="/admin/users/{{ r.user_id }}">{{ r.user_name }}</a></td>
+  <td>{{ r.email or '' }}{% if r.email and r.phone %}<br>{% endif %}{{ r.phone or '' }}</td>
+  <td>{{ json.loads(r.requested_apps)|join(', ') }}</td>
+  <td><span class="tag {{ r.status }}">{{ r.status }}</span></td>
+  <td><a class="btn small" href="/admin/requests/{{ r.id }}">Open</a></td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">No {{ status }} requests.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

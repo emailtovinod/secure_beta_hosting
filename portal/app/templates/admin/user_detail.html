@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ u.name or 'Tester' }} · Admin{% endblock %}
+{% block content %}
+{% set active = 'users' %}{% include "admin/_nav.html" %}
+<h1>{{ u.name or 'Tester' }} <span class="tag {{ u.status }}">{{ u.status }}</span>{% if u.is_admin %} <span class="tag">admin</span>{% endif %}</h1>
+<dl class="kv">
+  <dt>Email</dt><dd>{{ u.email or '—' }}</dd>
+  <dt>WhatsApp</dt><dd>{{ u.phone or '—' }}</dd>
+  <dt>Joined</dt><dd>{{ u.created_at }}</dd>
+  <dt>Approved</dt><dd>{{ u.approved_at or '—' }}</dd>
+  <dt>Last sign-in</dt><dd>{{ u.last_login_at or '—' }}</dd>
+  {% if u.notes %}<dt>Notes</dt><dd>{{ u.notes }}</dd>{% endif %}
+</dl>
+<div class="two">
+<form method="post" action="/admin/users/{{ u.id }}/status" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Status</h2>
+  <label for="note">Note</label><input id="note" name="note" type="text" maxlength="500">
+  <label class="check"><input type="checkbox" name="notify_user" value="yes"><span>Notify the tester</span></label>
+  <p class="actions">
+    {% if u.status != 'approved' %}<button class="btn primary" name="action" value="approve">Approve</button>{% endif %}
+    {% if u.status == 'approved' and not u.is_admin %}<button class="btn danger" name="action" value="revoke">Revoke access</button>{% endif %}
+    <button class="btn" name="action" value="logout_all">Sign out everywhere</button>
+  </p>
+</form>
+<form method="post" action="/admin/users/{{ u.id }}/grants" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Per-app grants</h2>
+  {% set per_app = apps|selectattr('access','equalto','per_app')|list %}
+  {% if per_app %}
+    {% for a in per_app %}
+      <label class="check"><input type="checkbox" name="grants" value="{{ a.slug }}" {% if a.slug in grants %}checked{% endif %}><span>{{ a.name }} <span class="muted">({{ a.slug }})</span></span></label>
+    {% endfor %}
+    <button class="btn" type="submit">Save grants</button>
+  {% else %}<p class="muted">No apps use per-app access. All approved testers can open every app.</p>{% endif %}
+</form>
+</div>
+<h2>Usage</h2>
+{% if usage %}<table class="tbl"><thead><tr><th>App</th><th>Requests</th><th>Last active day</th></tr></thead><tbody>
+{% for r in usage %}<tr><td>{{ r.app_slug }}</td><td>{{ r.requests }}</td><td>{{ r.last_day }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="muted">No rolled-up usage yet.</p>{% endif %}
+<h2>Requests</h2>
+<table class="tbl"><thead><tr><th>When</th><th>Apps</th><th>Status</th><th>Message</th></tr></thead><tbody>
+{% for r in reqs %}<tr><td class="nowrap"><a href="/admin/requests/{{ r.id }}">{{ r.created_at[:16].replace('T',' ') }}</a></td><td>{{ json.loads(r.requested_apps)|join(', ') }}</td><td><span class="tag {{ r.status }}">{{ r.status }}</span></td><td class="clip">{{ r.message }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">None.</td></tr>{% endfor %}</tbody></table>
+<h2>Active sessions ({{ sess|length }})</h2>
+<table class="tbl"><thead><tr><th>Started</th><th>Last seen</th><th>Browser</th></tr></thead><tbody>
+{% for s in sess %}<tr><td class="nowrap">{{ s.created_at[:16].replace('T',' ') }}</td><td class="nowrap">{{ s.last_seen_at[:16].replace('T',' ') }}</td><td class="clip">{{ s.user_agent }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">None.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}
