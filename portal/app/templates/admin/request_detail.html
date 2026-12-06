@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Request #{{ r.id }} · Admin{% endblock %}
+{% block content %}
+{% set active = 'requests' %}{% include "admin/_nav.html" %}
+<h1>Request #{{ r.id }} <span class="tag {{ r.status }}">{{ r.status }}</span></h1>
+<dl class="kv">
+  <dt>Name</dt><dd><a href="/admin/users/{{ r.user_id }}">{{ r.user_name }}</a> <span class="muted">(tester status: {{ r.user_status }})</span></dd>
+  <dt>Email</dt><dd>{{ r.email or '—' }}</dd>
+  <dt>WhatsApp</dt><dd>{{ r.phone or '—' }}</dd>
+  <dt>Requested apps</dt><dd>{{ requested|join(', ') or '—' }}</dd>
+  <dt>Message</dt><dd>{{ r.message or '—' }}</dd>
+  <dt>Submitted</dt><dd>{{ r.created_at }}</dd>
+  {% if r.decided_at %}<dt>Decided</dt><dd>{{ r.decided_at }} — {{ r.decision_note or '' }}</dd>{% endif %}
+</dl>
+{% if r.status == 'pending' %}
+<div class="two">
+<form method="post" action="/admin/requests/{{ r.id }}/approve" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Approve</h2>
+  <p class="muted">Approving lets the tester sign in and open every app marked <em>approved</em>. Tick any <em>per-app</em> apps to grant them too.</p>
+  {% for a in apps if a.access == 'per_app' %}
+    <label class="check"><input type="checkbox" name="grants" value="{{ a.slug }}" {% if a.slug in requested or a.slug in grants %}checked{% endif %}>
+      <span>{{ a.name }} <span class="muted">({{ a.slug }}, per-app)</span></span></label>
+  {% endfor %}
+  <label for="note">Internal note <span class="muted">(optional)</span></label>
+  <input id="note" name="note" type="text" maxlength="500">
+  <button class="btn primary" type="submit">Approve &amp; notify</button>
+</form>
+<form method="post" action="/admin/requests/{{ r.id }}/deny" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Deny</h2>
+  <label for="dnote">Note <span class="muted">(sent to tester if notify is ticked)</span></label>
+  <input id="dnote" name="note" type="text" maxlength="500">
+  <label class="check"><input type="checkbox" name="notify_user" value="yes"><span>Notify the tester</span></label>
+  <button class="btn danger" type="submit">Deny</button>
+</form>
+</div>
+{% endif %}
+{% endblock %}

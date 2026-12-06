@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Private beta</h1>
+  <p class="lead">We're testing new apps with a small group. Ask for access, and once approved you'll sign in with a one-time code sent to your email or WhatsApp.</p>
+  <p class="actions">
+    <a class="btn primary" href="/request">Request access</a>
+    <a class="btn" href="/login">I already have access</a>
+  </p>
+</section>
+{% if apps %}
+<section>
+  <h2>Apps in this beta</h2>
+  <ul class="cards">
+  {% for a in apps %}
+    <li class="card"><strong>{{ a.name }}</strong>{% if a.description %}<p>{{ a.description }}</p>{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

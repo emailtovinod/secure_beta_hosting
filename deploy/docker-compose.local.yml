@@ -1,0 +1,40 @@
+# ---------------------------------------------------------------------------
+# Local override: no Cloudflare. Caddy terminates TLS with its internal CA on 127.0.0.1:443,
+# Mailpit catches email, WhatsApp goes to the console outbox (/dev/outbox on the portal).
+#   make local  → ... -f docker-compose.yml -f generated/compose.apps.yml -f docker-compose.local.yml up -d
+# Add to /etc/hosts:  127.0.0.1 beta.local.test admin.local.test demo.local.test   (+ one per app)
+# ---------------------------------------------------------------------------
+services:
+  cloudflared:
+    profiles: ["cloud"]      # not started locally
+
+  caddy:
+    ports:
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:80:80"
+    environment:
+      SITE_SCHEME: https
+    volumes:
+      - ./caddy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "--no-check-certificate", "--header=Host: ${PORTAL_HOST}", "https://127.0.0.1/healthz"]
+
+  portal:
+    environment:
+      PUBLIC_SCHEME: https
+    depends_on:
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"   # web UI: http://127.0.0.1:8025
+    networks: [backend]
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }

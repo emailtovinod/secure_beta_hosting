@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Testers · Admin{% endblock %}
+{% block content %}
+{% set active = 'users' %}{% include "admin/_nav.html" %}
+<h1>Testers</h1>
+<form method="get" class="filters inline">
+  <input type="search" name="q" value="{{ q }}" placeholder="search name, email, phone">
+  <select name="status">
+    <option value="">any status</option>
+    {% for st in ['pending','approved','denied','revoked'] %}<option value="{{ st }}" {% if status==st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+  </select>
+  <button class="btn small" type="submit">Filter</button>
+  <a class="btn small" href="/admin/export/users.csv">Export CSV</a>
+</form>
+<table class="tbl">
+<thead><tr><th>Name</th><th>Email</th><th>WhatsApp</th><th>Status</th><th>Joined</th><th>Last sign-in</th></tr></thead>
+<tbody>
+{% for u in rows %}
+<tr>
+  <td><a href="/admin/users/{{ u.id }}">{{ u.name or '—' }}</a>{% if u.is_admin %} <span class="tag">admin</span>{% endif %}</td>
+  <td>{{ u.email or '' }}</td><td>{{ u.phone or '' }}</td>
+  <td><span class="tag {{ u.status }}">{{ u.status }}</span></td>
+  <td class="nowrap">{{ u.created_at[:10] }}</td>
+  <td class="nowrap">{{ (u.last_login_at or '')[:16].replace('T',' ') }}</td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">No testers match.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

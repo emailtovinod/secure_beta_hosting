@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------------------
+# App registry — the single source of truth for every beta app you host.
+#
+# Each entry becomes:
+#   * a hardened Docker service   (deploy/generated/compose.apps.yml)
+#   * a Caddy host block          (deploy/generated/apps.caddy)  → https://<slug>.<BASE_DOMAIN>
+#   * a row in the portal's apps table (request form, launcher, grants, stats)
+#
+# After editing:   make render && make prod-up     (or `make local` for local testing)
+#
+# Fields
+#   slug      required  DNS label, lowercase [a-z0-9-], 2–30 chars. Reserved: beta, admin, www, mail, api.
+#   name      required  Human-readable name shown to testers.
+#   image     required  Container image. Prefer a digest (image@sha256:...) in production.
+#   port      required  Port the app listens on inside the container (HTTP).
+#   access    optional  approved (default) | per_app | admin
+#               approved → any approved tester may open it
+#               per_app  → admin must grant this app explicitly
+#               admin    → admins only (handy for staging a new app)
+#   health    optional  HTTP path for the container healthcheck (e.g. /healthz).
+#   env_file  optional  Path (relative to deploy/) to a gitignored env file for the app.
+#   environment optional  Inline KEY: value pairs (non-secret).
+#   volumes   optional  List of "named_volume:/path" strings. Named volumes are created for you.
+#   command   optional  Override the container command (list or string).
+#   user      optional  UID[:GID] to run as. Defaults to the image's user.
+#   read_only optional  true (default) | false — set false if the image must write outside its volumes.
+#   memory    optional  Memory limit, e.g. 512m (default 512m).
+#   cpus      optional  CPU limit, e.g. "1.0" (default "1.0").
+#   description optional  One-liner shown on the request form and launcher.
+#   enabled   optional  true (default) | false — hide and 404 without deleting.
+#   egress    optional  false (default) | true — give the container outbound internet (APIs, telemetry).
+#               Keep false unless the app needs it: a compromised app then cannot phone home.
+# ---------------------------------------------------------------------------
+apps:
+  - slug: demo
+    name: "Demo App (whoami)"
+    description: "Stand-in app that echoes the request. Replace with your image."
+    image: traefik/whoami:v1.11.0
+    port: 80
+    access: approved
+    # no `health:` — the whoami image has no shell/wget/curl for a healthcheck
+    read_only: true
