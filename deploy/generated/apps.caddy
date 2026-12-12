@@ -4,3 +4,8 @@
 {$SITE_SCHEME}://demo.{$BASE_DOMAIN} {
 	import beta_app app_demo:80
 }
+
+# Dit & Dash (approved)
+{$SITE_SCHEME}://morse.{$BASE_DOMAIN} {
+	import beta_app app_morse:8080
+}

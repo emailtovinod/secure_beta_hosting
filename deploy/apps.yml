@@ -40,3 +40,18 @@ apps:
     access: approved
     # no `health:` — the whoami image has no shell/wget/curl for a healthcheck
     read_only: true
+
+  - slug: morse
+    name: "Dit & Dash"
+    description: "Learn Morse code at 5 WPM in two-minute lessons."
+    # Built from emailtovinod/ditdash. Build and push this image before `make prod-up` (it pulls every image).
+    image: ghcr.io/emailtovinod/ditdash:beta
+    port: 8080
+    access: approved
+    environment:
+      PORTAL_MODE: "1"                       # trust the X-Beta-User-* headers; no login of its own
+      PORTAL_URL: "https://${PORTAL_HOST}"   # filled in by Compose from deploy/.env
+    volumes: ["ditdash_data:/data"]          # SQLite: learner progress and usage counts
+    # no `health:` — the image has no wget/curl; it carries its own Docker HEALTHCHECK
+    read_only: true
+    egress: false
