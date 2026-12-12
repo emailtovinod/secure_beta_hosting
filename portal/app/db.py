@@ -103,6 +103,15 @@ SCHEMA = [
     CREATE INDEX IF NOT EXISTS ix_audit_ts ON audit_log(ts);
     CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     """,
+    # 2 — only contacts whose ownership was proven with a one-time code may be used to sign in
+    """
+    ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN phone_verified INTEGER NOT NULL DEFAULT 0;
+    UPDATE users SET email_verified=1 WHERE email IS NOT NULL AND (phone IS NULL OR EXISTS(
+        SELECT 1 FROM audit_log a WHERE a.action='request.created' AND a.actor_user_id=users.id AND a.details=users.email));
+    UPDATE users SET phone_verified=1 WHERE phone IS NOT NULL AND (email IS NULL OR EXISTS(
+        SELECT 1 FROM audit_log a WHERE a.action='request.created' AND a.actor_user_id=users.id AND a.details=users.phone));
+    """,
 ]
 
 _lock = threading.Lock()

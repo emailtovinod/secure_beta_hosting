@@ -24,14 +24,22 @@ async def send_otp(settings: Settings, kind: str, value: str, code: str, purpose
 
 
 async def to_user(settings: Settings, user, subject: str, text: str) -> None:
-    """Send to the tester's preferred channel: email if they have one, else WhatsApp."""
-    try:
-        if user["email"]:
-            await mailer.send_email(settings, user["email"], subject, text)
-        elif user["phone"]:
-            await whatsapp.send_notify(settings, user["phone"], f"{subject}. {text}")
-    except Exception as exc:  # never break the admin flow on a delivery failure
-        log.error("notify user %s failed: %s", user["id"], exc)
+    """Send on WhatsApp when the tester has a confirmed number, otherwise (or if that fails) by email.
+    Only contacts the tester has confirmed with a code are used, so nobody else gets our messages."""
+    channels = []
+    if user["phone"] and user["phone_verified"]:
+        channels.append(("whatsapp", user["phone"]))
+    if user["email"] and user["email_verified"]:
+        channels.append(("email", user["email"]))
+    for channel, to in channels:
+        try:
+            if channel == "whatsapp":
+                await whatsapp.send_notify(settings, to, f"{subject}. {text}")
+            else:
+                await mailer.send_email(settings, to, subject, text)
+            return
+        except Exception as exc:  # never break the admin flow on a delivery failure
+            log.error("notify user %s via %s failed: %s", user["id"], channel, exc)
 
 
 async def to_admin(settings: Settings, subject: str, text: str) -> None:

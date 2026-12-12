@@ -1,8 +1,8 @@
-<nav class="subnav">
-  <a href="/admin" {% if active == 'dashboard' %}class="on"{% endif %}>Dashboard</a>
-  <a href="/admin/requests" {% if active == 'requests' %}class="on"{% endif %}>Requests</a>
-  <a href="/admin/users" {% if active == 'users' %}class="on"{% endif %}>Testers</a>
-  <a href="/admin/apps" {% if active == 'apps' %}class="on"{% endif %}>Apps</a>
-  <a href="/admin/stats" {% if active == 'stats' %}class="on"{% endif %}>Usage</a>
-  <a href="/admin/audit" {% if active == 'audit' %}class="on"{% endif %}>Audit log</a>
+<nav class="subnav" aria-label="Admin">
+  <ul>
+  {% for key, href, label in [('dashboard', '/admin', 'Dashboard'), ('requests', '/admin/requests', 'Requests'), ('users', '/admin/users', 'Testers'),
+                              ('apps', '/admin/apps', 'Apps'), ('stats', '/admin/stats', 'Usage'), ('audit', '/admin/audit', 'Audit log')] %}
+    <li><a href="{{ href }}" {% if active == key %}aria-current="page"{% endif %}>{{ label }}</a></li>
+  {% endfor %}
+  </ul>
 </nav>

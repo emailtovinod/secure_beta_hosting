@@ -2,7 +2,8 @@
 
 Host one or more **beta apps at home**, exposed only through a **Cloudflare Tunnel**, behind a small **access-request portal**:
 
-- Testers request access with an **email or WhatsApp number** (live validation prompts), prove ownership with a one-time code, and wait for your approval.
+- Testers request access with their **WhatsApp number (the primary sign-in channel) or an email address**, prove ownership with a one-time code, and wait for your approval. Sign-in is WhatsApp-first with email as the alternative; a tester can add and confirm the other channel later under *Sign-in options*.
+- The interface targets **WCAG 2.2 AA** (keyboard-only use, screen-reader announcements, contrast, 44px targets, reduced motion, dark mode); see `docs/10-accessibility.md`.
 - You get an **email (and optional WhatsApp) notification**, approve in an admin UI, and the tester can **sign in with an OTP** and open the apps you granted.
 - **Every app is a subdomain** (`<slug>.yourdomain.com`), defined in one file; adding app #2 needs no Cloudflare changes.
 - **Usage statistics** per app and tester, CSV export, weekly digest.

@@ -15,8 +15,8 @@
 </div>
 <h2>Pending requests</h2>
 {% if pending %}
-<table class="tbl">
-<thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Apps</th><th>Message</th><th></th></tr></thead>
+<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl">
+<thead><tr><th scope="col">When</th><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Apps</th><th scope="col">Message</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 <tbody>
 {% for r in pending %}
 <tr>
@@ -28,6 +28,6 @@
   <td><a class="btn small" href="/admin/requests/{{ r.id }}">Review</a></td>
 </tr>
 {% endfor %}
-</tbody></table>
-{% else %}<p class="muted">Nothing waiting. 🎉</p>{% endif %}
+</tbody></table></div>
+{% else %}<p class="muted">Nothing waiting.</p>{% endif %}
 {% endblock %}

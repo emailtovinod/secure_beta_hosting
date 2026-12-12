@@ -27,20 +27,29 @@
 		output stdout
 		format json
 	}
-	# Never trust identity headers supplied by the client.
-	request_header -X-Beta-User-Id
-	request_header -X-Beta-User-Email
-	request_header -X-Beta-User-Phone
-	request_header -X-Beta-User-Name
-	request_header -X-Beta-User-Admin
-	request_header -X-Beta-App
-	# Ask the portal on every request. 200 → copy identity headers and proxy; 302/404 → returned to the browser.
-	forward_auth portal:8000 {
-		uri /auth/verify
-		copy_headers X-Beta-User-Id X-Beta-User-Email X-Beta-User-Phone X-Beta-User-Name X-Beta-User-Admin X-Beta-App
-	}
-	reverse_proxy {args[0]} {
-		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+	# `route` keeps these steps in the order written (Caddy would otherwise run request_header *after*
+	# forward_auth and delete the identity headers the portal just supplied).
+	route {
+		# 1. Never trust what the client sends: identity headers, or a forwarded host that could make the
+		#    portal authorise a different app than the one being served.
+		request_header -X-Forwarded-Host
+		request_header -X-Beta-User-Id
+		request_header -X-Beta-User-Email
+		request_header -X-Beta-User-Phone
+		request_header -X-Beta-User-Name
+		request_header -X-Beta-User-Admin
+		request_header -X-Beta-App
+		# 2. Ask the portal on every request. 200 → copy identity headers and proxy; 302/404 → returned to the browser.
+		forward_auth portal:8000 {
+			uri /auth/verify
+			copy_headers X-Beta-User-Id X-Beta-User-Email X-Beta-User-Phone X-Beta-User-Name X-Beta-User-Admin X-Beta-App
+		}
+		# 3. Proxy to the app, without the portal's own cookies: an app (or a bug in one) must never be able
+		#    to read a tester's or admin's portal session. The app's own cookies pass through untouched.
+		reverse_proxy {args[0]} {
+			header_up Cookie "\bbeta_(session|csrf)=[^;]*(;\s*)?" ""
+			header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+		}
 	}
 }
 
@@ -50,6 +59,10 @@
 		output stdout
 		format json
 	}
+	request_body {
+		max_size 256KB
+	}
+	request_header -X-Forwarded-Host
 	reverse_proxy portal:8000
 }
 
@@ -59,6 +72,10 @@
 		output stdout
 		format json
 	}
+	request_body {
+		max_size 256KB
+	}
+	request_header -X-Forwarded-Host
 	reverse_proxy portal:8000
 }
 

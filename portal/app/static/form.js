@@ -1,45 +1,59 @@
-// Live validation prompts for the "email or WhatsApp number" field.
-// Progressive: the server re-validates everything; this only improves the prompt as you type.
+// Progressive enhancement only — every page works without JavaScript and the server re-validates everything.
+//  1. Moves keyboard/screen-reader focus to the error summary or status message after a submit.
+//  2. Gives gentle, debounced feedback on WhatsApp-number and email fields (announced politely, not per keystroke).
+//  3. Keeps the one-time-code box to digits so a pasted "123 456" just works.
 (function () {
-  var fields = document.querySelectorAll('input[data-validate="identifier"]');
-  if (!fields.length) return;
-  var form = fields[0].form;
-  var example = (form && form.getAttribute('data-phone-example')) || '+1 415 555 0132';
+  'use strict';
 
-  function classify(raw) {
-    var s = raw.trim();
-    if (!s) return { state: 'empty', msg: '' };
-    if (s.indexOf('@') !== -1) {
-      var ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
-      return ok ? { state: 'good', kind: 'email', msg: 'Looks like an email — we\'ll send your code there.' }
-                : { state: 'bad', kind: 'email', msg: 'That email isn\'t complete yet. Example: name@example.com' };
-    }
-    if (/^[\s()+\-.\d]+$/.test(s)) {
-      var digits = s.replace(/\D/g, '');
-      if (digits.length < 6) return { state: 'typing', kind: 'phone', msg: 'Looks like a phone number — include your country code, e.g. ' + example };
-      if (s.charAt(0) !== '+') return { state: 'warn', kind: 'phone', msg: 'Add your country code with a leading +, e.g. ' + example + ' (we\'ll assume your local country otherwise).' };
-      if (digits.length < 8 || digits.length > 15) return { state: 'bad', kind: 'phone', msg: 'That number has the wrong length. Example: ' + example };
-      return { state: 'good', kind: 'phone', msg: 'Looks like a WhatsApp number — we\'ll send your code there.' };
-    }
-    return { state: 'bad', msg: 'Enter either an email address (name@example.com) or a mobile number with country code (' + example + ').' };
+  var focusTarget = document.querySelector('[data-focus]');
+  if (focusTarget) {
+    focusTarget.setAttribute('tabindex', '-1');
+    focusTarget.focus();
   }
 
-  fields.forEach(function (input) {
-    var hint = document.querySelector('[data-hint-for="' + input.id + '"]');
-    var baseHint = hint ? hint.textContent : '';
+  function checkPhone(s, example) {
+    if (s.indexOf('@') !== -1) return { state: 'bad', msg: 'That looks like an email address. Enter a WhatsApp number here.' };
+    if (!/^[\s()+\-.\d]+$/.test(s)) return { state: 'bad', msg: 'Use digits only, with your country code. Example: ' + example };
+    var digits = s.replace(/\D/g, '');
+    if (digits.length < 8) return { state: 'typing', msg: '' };
+    if (digits.length > 15) return { state: 'bad', msg: 'That number is too long. Example: ' + example };
+    if (s.charAt(0) !== '+') return { state: 'typing', msg: 'Tip: start with + and your country code, like ' + example };
+    return { state: 'good', msg: 'Looks good. We’ll send your code to this number on WhatsApp.' };
+  }
+
+  function checkEmail(s) {
+    if (s.indexOf('@') === -1) return { state: 'typing', msg: '' };
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)
+      ? { state: 'good', msg: 'Looks good. We’ll email your code to this address.' }
+      : { state: 'typing', msg: 'Keep going — for example name@example.com' };
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-check]'), function (input) {
+    var live = document.getElementById(input.id + '-live');
+    if (!live) return;
+    var example = input.getAttribute('data-example') || '+1 415 555 0132';
+    var timer = null;
     function update() {
-      var r = classify(input.value);
-      if (!hint) return;
-      hint.classList.remove('good', 'bad');
-      if (r.state === 'empty') { hint.textContent = baseHint; input.removeAttribute('aria-invalid'); input.removeAttribute('data-valid'); return; }
-      hint.textContent = r.msg;
-      if (r.state === 'good') { hint.classList.add('good'); input.setAttribute('data-valid', 'true'); input.removeAttribute('aria-invalid'); }
-      else if (r.state === 'bad') { hint.classList.add('bad'); input.setAttribute('aria-invalid', 'true'); input.removeAttribute('data-valid'); }
-      else { input.removeAttribute('aria-invalid'); input.removeAttribute('data-valid'); }
-      if (r.kind === 'phone') { input.setAttribute('inputmode', 'tel'); } else { input.setAttribute('inputmode', 'email'); }
+      var s = input.value.trim();
+      var r = !s ? { state: 'empty', msg: '' }
+        : (input.getAttribute('data-check') === 'phone' ? checkPhone(s, example) : checkEmail(s));
+      live.classList.remove('good', 'bad');
+      if (r.state === 'good') live.classList.add('good');
+      if (r.state === 'bad') live.classList.add('bad');
+      if (live.textContent !== r.msg) live.textContent = r.msg;
     }
-    input.addEventListener('input', update);
-    input.addEventListener('blur', update);
-    if (input.value) update();
+    input.addEventListener('input', function () {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(update, 700);
+    });
+    input.addEventListener('blur', function () { window.clearTimeout(timer); update(); });
   });
+
+  var code = document.querySelector('input.code');
+  if (code) {
+    code.addEventListener('input', function () {
+      var digits = code.value.replace(/\D/g, '').slice(0, 6);
+      if (digits !== code.value) code.value = digits;
+    });
+  }
 })();

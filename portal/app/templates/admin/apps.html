@@ -4,8 +4,8 @@
 {% set active = 'apps' %}{% include "admin/_nav.html" %}
 <h1>Apps</h1>
 <p class="muted">Apps are defined in <code>deploy/apps.yml</code>. Use the switch to put one into maintenance without redeploying; the file wins on restart only if it disables the app.</p>
-<table class="tbl">
-<thead><tr><th>Name</th><th>URL</th><th>Access</th><th>Grants</th><th>State</th><th></th></tr></thead>
+<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl">
+<thead><tr><th scope="col">Name</th><th scope="col">URL</th><th scope="col">Access</th><th scope="col">Grants</th><th scope="col">State</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 <tbody>
 {% for a in rows %}
 <tr>
@@ -18,5 +18,5 @@
       <button class="btn small" type="submit">{{ 'Disable' if a.enabled else 'Enable' }}</button></form></td>
 </tr>
 {% endfor %}
-</tbody></table>
+</tbody></table></div>
 {% endblock %}

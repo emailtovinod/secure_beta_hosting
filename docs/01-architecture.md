@@ -43,7 +43,9 @@ admin → admin host (Cloudflare Access OTP → portal admin login OTP) → Requ
 ```
 tester → beta/login → identifier → OTP → session cookie (Domain=.<domain>, HttpOnly, Secure, SameSite=Lax, 7d sliding)
        → /apps launcher → https://<slug>.<domain>
-caddy  → forward_auth GET portal:/auth/verify (X-Forwarded-Host/Uri/Method, cookies)
+caddy  → strips client-sent X-Forwarded-Host and X-Beta-* headers, then
+         forward_auth GET portal:/auth/verify (X-Forwarded-Host/Uri/Method set by Caddy, cookies)
+         → on 200 proxies to the app with identity headers and WITHOUT the portal's cookies
 portal → 200 + X-Beta-User-Id/Email/Phone/Name/Admin + X-Beta-App   (and records a usage event)
        | 302 → beta/login?rd=<original url>        (no session)
        | 302 → beta/apps/<slug>/no-access          (session but not entitled)

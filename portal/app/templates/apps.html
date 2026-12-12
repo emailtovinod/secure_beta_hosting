@@ -2,30 +2,31 @@
 {% block title %}My apps · Beta Portal{% endblock %}
 {% block content %}
 <h1>Hi {{ user.name or 'there' }}</h1>
-<h2>Your apps</h2>
 {% if mine %}
-<ul class="cards launcher">
+<h2 id="mine-title">Your apps</h2>
+<ul class="cards" aria-labelledby="mine-title">
 {% for a in mine %}
   <li class="card">
-    <strong>{{ a.name }}</strong>
+    <span class="avatar" aria-hidden="true">{{ a.name[:1]|upper }}</span>
+    <h3>{{ a.name }}</h3>
     {% if a.description %}<p>{{ a.description }}</p>{% endif %}
-    <a class="btn primary" href="{{ settings.app_url(a.slug) }}">Open {{ a.name }}</a>
-    <p class="muted small">{{ a.slug }}.{{ settings.base_domain }}</p>
+    <a class="btn primary" href="{{ settings.app_url(a.slug) }}">Open<span class="sr-only"> {{ a.name }}</span></a>
   </li>
 {% endfor %}
 </ul>
 {% else %}
-<p class="muted">You don't have access to any apps yet.</p>
+<p class="note">You don't have access to any apps yet.</p>
 {% endif %}
 {% if others %}
-<h2>Other apps in this beta</h2>
-<ul class="cards">
+<h2 id="others-title">More in this beta</h2>
+<ul class="cards" aria-labelledby="others-title">
 {% for a in others %}
   <li class="card">
-    <strong>{{ a.name }}</strong>
+    <span class="avatar" aria-hidden="true">{{ a.name[:1]|upper }}</span>
+    <h3>{{ a.name }}</h3>
     {% if a.description %}<p>{{ a.description }}</p>{% endif %}
-    {% if a.slug in pending %}<p class="muted">Access requested — waiting for review.</p>
-    {% else %}<a class="btn" href="/apps/{{ a.slug }}/no-access">Request access</a>{% endif %}
+    {% if a.slug in pending %}<p><span class="tag pending">Requested · waiting for review</span></p>
+    {% else %}<a class="btn" href="/apps/{{ a.slug }}/no-access">Request access<span class="sr-only"> to {{ a.name }}</span></a>{% endif %}
   </li>
 {% endfor %}
 </ul>

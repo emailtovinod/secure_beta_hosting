@@ -3,11 +3,11 @@
 {% block content %}
 {% set active = 'audit' %}{% include "admin/_nav.html" %}
 <h1>Audit log</h1>
-<table class="tbl">
-<thead><tr><th>When (UTC)</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl">
+<thead><tr><th scope="col">When (UTC)</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Details</th></tr></thead>
 <tbody>
 {% for a in rows %}
 <tr><td class="nowrap">{{ a.ts[:19].replace('T',' ') }}</td><td>{{ a.actor_name or a.actor_email or a.actor_phone or '—' }}</td><td>{{ a.action }}</td><td>{{ a.target }}</td><td class="clip">{{ a.details }}</td></tr>
 {% endfor %}
-</tbody></table>
+</tbody></table></div>
 {% endblock %}

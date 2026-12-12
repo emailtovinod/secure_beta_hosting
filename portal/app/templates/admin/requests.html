@@ -4,12 +4,12 @@
 {% set active = 'requests' %}{% include "admin/_nav.html" %}
 <h1>Access requests</h1>
 <p class="filters">
-  <a href="?status=pending" {% if status=='pending' %}class="on"{% endif %}>Pending</a>
-  <a href="?status=approved" {% if status=='approved' %}class="on"{% endif %}>Approved</a>
-  <a href="?status=denied" {% if status=='denied' %}class="on"{% endif %}>Denied</a>
+  <a href="?status=pending" {% if status=='pending' %}aria-current="true"{% endif %}>Pending</a>
+  <a href="?status=approved" {% if status=='approved' %}aria-current="true"{% endif %}>Approved</a>
+  <a href="?status=denied" {% if status=='denied' %}aria-current="true"{% endif %}>Denied</a>
 </p>
-<table class="tbl">
-<thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Apps</th><th>Status</th><th></th></tr></thead>
+<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl">
+<thead><tr><th scope="col">When</th><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Apps</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 <tbody>
 {% for r in rows %}
 <tr>
@@ -21,5 +21,5 @@
   <td><a class="btn small" href="/admin/requests/{{ r.id }}">Open</a></td>
 </tr>
 {% else %}<tr><td colspan="6" class="muted">No {{ status }} requests.</td></tr>{% endfor %}
-</tbody></table>
+</tbody></table></div>
 {% endblock %}

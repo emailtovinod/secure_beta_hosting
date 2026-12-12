@@ -4,31 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#5a31e0">
 <title>{% block title %}Beta Portal{% endblock %}</title>
-<link rel="stylesheet" href="/static/style.css">
-{% if settings.turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+<link rel="stylesheet" href="/static/style.css?v={{ asset_v }}">
+{% if settings.turnstile_site_key and needs_turnstile|default(false) %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header class="top">
-  <a class="brand" href="{{ settings.portal_url }}/">Beta Portal</a>
-  <nav>
+  <a class="brand" href="{{ settings.portal_url }}/"><span class="mark" aria-hidden="true"></span>Beta Portal</a>
+  <nav aria-label="Main">
+    <ul>
+    {% set path = request.url.path %}
     {% if user and user.status == 'approved' %}
-      <a href="{{ settings.portal_url }}/apps">My apps</a>
-      {% if user.is_admin %}<a href="{{ settings.admin_url }}/admin">Admin</a>{% endif %}
-      <form method="post" action="{{ settings.portal_url }}/logout" class="inline">
+      <li><a href="{{ settings.portal_url }}/apps" {% if path == '/apps' and not is_admin_host %}aria-current="page"{% endif %}>My apps</a></li>
+      <li><a href="{{ settings.portal_url }}/account" {% if path == '/account' %}aria-current="page"{% endif %}>Sign-in options</a></li>
+      {% if user.is_admin %}<li><a href="{{ settings.admin_url }}/admin" {% if is_admin_host %}aria-current="true"{% endif %}>Admin</a></li>{% endif %}
+      <li><form method="post" action="{{ settings.portal_url }}/logout" class="inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="link" type="submit">Sign out</button>
-      </form>
+      </form></li>
     {% else %}
-      <a href="{{ settings.portal_url }}/request">Request access</a>
-      <a href="{{ settings.portal_url }}/login">Sign in</a>
+      <li><a href="{{ settings.portal_url }}/request" {% if path == '/request' %}aria-current="page"{% endif %}>Request access</a></li>
+      <li><a href="{{ settings.portal_url }}/login" {% if path == '/login' %}aria-current="page"{% endif %}>Sign in</a></li>
     {% endif %}
+    </ul>
   </nav>
 </header>
-<main class="wrap">
+<main id="main" class="wrap {% block wrap_class %}{% endblock %}" tabindex="-1">
 {% block content %}{% endblock %}
 </main>
-<footer class="foot">Private beta · Access is by invitation · <a href="{{ settings.portal_url }}/">{{ settings.portal_host }}</a></footer>
-{% block scripts %}{% endblock %}
+<footer class="foot"><p>Private beta · by invitation only</p></footer>
+<script src="/static/form.js?v={{ asset_v }}" defer></script>
 </body>
 </html>

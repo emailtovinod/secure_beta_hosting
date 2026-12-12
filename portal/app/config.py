@@ -13,7 +13,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=os.environ.get("PORTAL_ENV_FILE"), extra="ignore")
 
     # mode
-    portal_mode: Literal["local", "prod"] = "local"
+    # Fail closed: an unset PORTAL_MODE means prod (strict). Local runs must opt in explicitly.
+    portal_mode: Literal["local", "prod"] = "prod"
+    # Local only: expose /dev/outbox (shows OTP codes sent by console providers). Never honoured in prod.
+    dev_outbox: bool = False
 
     # domains
     base_domain: str = "local.test"
@@ -67,6 +70,8 @@ class Settings(BaseSettings):
     otp_ttl_seconds: int = 600
     otp_max_attempts: int = 5
     otp_resend_cooldown_seconds: int = 60
+    otp_daily_code_cap: int = 15      # codes per contact+purpose per 24h (limits spam and message cost)
+    otp_daily_attempt_cap: int = 20   # wrong guesses per contact+purpose per 24h, across codes
 
     # stats
     digest_schedule: str = "1 08"     # "<isoweekday> <hour>" local time; empty disables
@@ -123,6 +128,30 @@ class Settings(BaseSettings):
             problems.append("ADMIN_IDENTIFIERS must list at least one admin")
         if not self.admin_notify_email:
             problems.append("ADMIN_NOTIFY_EMAIL is required")
+        if self.public_scheme != "https":
+            problems.append("PUBLIC_SCHEME must be https in prod")
+        if self.whatsapp_provider == "meta":
+            missing = [n for n, v in (("WA_PHONE_NUMBER_ID", self.wa_phone_number_id), ("WA_ACCESS_TOKEN", self.wa_access_token),
+                                      ("WA_APP_SECRET", self.wa_app_secret)) if not v]
+            if missing:
+                problems.append("WhatsApp is the primary sign-in channel; set " + ", ".join(missing))
+        if self.email_provider == "smtp" and not self.smtp_host:
+            problems.append("SMTP_HOST is required when EMAIL_PROVIDER=smtp")
+        if bool(self.cf_access_team) != bool(self.cf_access_aud):
+            problems.append("CF_ACCESS_TEAM and CF_ACCESS_AUD must be set together (or both left empty)")
+        if not (60 <= self.otp_ttl_seconds <= 900):
+            problems.append("OTP_TTL_SECONDS must be between 60 and 900")
+        if not (3 <= self.otp_max_attempts <= 10):
+            problems.append("OTP_MAX_ATTEMPTS must be between 3 and 10")
+        if not (1 <= self.session_days <= 30):
+            problems.append("SESSION_DAYS must be between 1 and 30")
+        for label, host in (("PORTAL_HOST", self.portal_host), ("ADMIN_HOST", self.admin_host)):
+            if not host.endswith("." + self.base_domain):
+                problems.append(f"{label} must be a subdomain of BASE_DOMAIN")
+        if self.portal_host == self.admin_host:
+            problems.append("PORTAL_HOST and ADMIN_HOST must differ")
+        if self.cookie_domain.lstrip(".") != self.base_domain:
+            problems.append("COOKIE_DOMAIN must be '.' + BASE_DOMAIN")
         if problems:
             raise ValueError("Refusing to start in prod mode:\n  - " + "\n  - ".join(problems))
         return self

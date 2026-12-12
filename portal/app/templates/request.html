@@ -1,50 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Request access · Beta Portal{% endblock %}
+{% from "_macros.html" import error_summary, field_error %}
+{% set needs_turnstile = true %}
+{% block title %}{% if errors %}Error: {% endif %}Request access · Beta Portal{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
 {% block content %}
-<h1>Request access</h1>
-<p class="muted">We'll send a one-time code to confirm your contact, then the team reviews your request. You'll hear back by the same channel.</p>
-<form method="post" action="/request" class="form" novalidate data-phone-example="{{ phone_example }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  {% if errors.turnstile %}<p class="error" role="alert">{{ errors.turnstile }}</p>{% endif %}
+<div class="panel">
+  <h1>Request access</h1>
+  <p class="muted">We'll send a one-time code to confirm it's you. The team then reviews your request and messages you back.</p>
+  {{ error_summary(errors, [('turnstile', ''), ('name', 'name'), ('whatsapp', 'whatsapp'), ('email', 'email'), ('apps', 'apps-group'), ('consent', 'consent')]) }}
+  <form method="post" action="/request" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-  <label for="name">Your name</label>
-  <input id="name" name="name" type="text" maxlength="80" required autocomplete="name" value="{{ form.name or '' }}">
-  {% if errors.name %}<p class="error" id="name-error">{{ errors.name }}</p>{% endif %}
+    <div class="field">
+      <label for="name">Your name</label>
+      {{ field_error('name', errors.name) }}
+      <input id="name" name="name" type="text" maxlength="80" required autocomplete="name" value="{{ form.name or '' }}"
+             {% if errors.name %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+    </div>
 
-  <label for="contact">Email or WhatsApp number</label>
-  <input id="contact" name="contact" type="text" inputmode="email" autocomplete="email" required
-         placeholder="name@example.com or {{ phone_example }}" value="{{ form.contact or '' }}"
-         aria-describedby="contact-hint" data-validate="identifier">
-  <p class="hint" id="contact-hint" data-hint-for="contact">We'll use this to confirm it's you and to sign you in later.</p>
-  {% if errors.contact %}<p class="error">{{ errors.contact }}</p>{% endif %}
+    <div class="field">
+      <label for="whatsapp">WhatsApp number</label>
+      <p class="hint" id="whatsapp-hint">Include your country code, for example {{ phone_example }}. This is how you'll sign in.</p>
+      {{ field_error('whatsapp', errors.whatsapp) }}
+      <input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" value="{{ form.whatsapp or '' }}"
+             data-check="phone" data-example="{{ phone_example }}" {% if errors.whatsapp %}aria-invalid="true"{% endif %}
+             aria-describedby="whatsapp-hint{% if errors.whatsapp %} whatsapp-error{% endif %}">
+      <p class="hint live" id="whatsapp-live" aria-live="polite"></p>
+    </div>
 
-  <label for="contact2">Second contact <span class="muted">(optional — add the other kind, for notifications)</span></label>
-  <input id="contact2" name="contact2" type="text" placeholder="phone if you gave an email, or vice-versa"
-         value="{{ form.contact2 or '' }}" data-validate="identifier" aria-describedby="contact2-hint">
-  <p class="hint" id="contact2-hint" data-hint-for="contact2"></p>
-  {% if errors.contact2 %}<p class="error">{{ errors.contact2 }}</p>{% endif %}
+    <div class="field">
+      <label for="email">Email address <span class="opt">(optional if you gave a WhatsApp number)</span></label>
+      <p class="hint" id="email-hint">No WhatsApp? Leave the number empty and we'll email your code instead.</p>
+      {{ field_error('email', errors.email) }}
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false"
+             value="{{ form.email or '' }}" data-check="email" {% if errors.email %}aria-invalid="true"{% endif %}
+             aria-describedby="email-hint{% if errors.email %} email-error{% endif %}">
+      <p class="hint live" id="email-live" aria-live="polite"></p>
+    </div>
 
-  {% if apps %}
-  <fieldset>
-    <legend>Which apps would you like to test?</legend>
-    {% for a in apps %}
-      <label class="check"><input type="checkbox" name="apps" value="{{ a.slug }}"
-        {% if (form.apps and a.slug in form.apps) or (not form.apps and apps|length == 1) %}checked{% endif %}>
-        <span><strong>{{ a.name }}</strong>{% if a.description %} — {{ a.description }}{% endif %}</span></label>
-    {% endfor %}
-    {% if errors.apps %}<p class="error">{{ errors.apps }}</p>{% endif %}
-  </fieldset>
-  {% endif %}
+    {% if apps|length > 1 %}
+    <fieldset id="apps-group" tabindex="-1" {% if errors.apps %}aria-describedby="apps-group-error"{% endif %}>
+      <legend>Which apps would you like to test?</legend>
+      {{ field_error('apps-group', errors.apps) }}
+      {% for a in apps %}
+        <label class="check"><input type="checkbox" name="apps" value="{{ a.slug }}" {% if form.apps and a.slug in form.apps %}checked{% endif %}>
+          <span><strong>{{ a.name }}</strong>{% if a.description %} — {{ a.description }}{% endif %}</span></label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
 
-  <label for="message">What would you like to test, or how did you hear about us? <span class="muted">(optional)</span></label>
-  <textarea id="message" name="message" rows="3" maxlength="1000">{{ form.message or '' }}</textarea>
+    <details {% if form.message %}open{% endif %}>
+      <summary>Add a note for the team <span class="opt">(optional)</span></summary>
+      <div class="field">
+        <label for="message">What would you like to test, or how did you hear about us?</label>
+        <textarea id="message" name="message" rows="3" maxlength="1000">{{ form.message or '' }}</textarea>
+      </div>
+    </details>
 
-  <label class="check"><input type="checkbox" name="consent" value="yes" {% if form.consent == 'yes' %}checked{% endif %}>
-    <span>I understand this is pre-release software, that my usage (sign-ins and pages visited) is logged to improve the beta, and I won't share access with others.</span></label>
-  {% if errors.consent %}<p class="error">{{ errors.consent }}</p>{% endif %}
+    {{ field_error('consent', errors.consent) }}
+    <label class="check"><input id="consent" type="checkbox" name="consent" value="yes" required {% if form.consent == 'yes' %}checked{% endif %}
+      {% if errors.consent %}aria-invalid="true" aria-describedby="consent-error"{% endif %}>
+      <span>I understand this is pre-release software, my sign-ins and pages visited are logged to improve the beta, and I won't share my access.</span></label>
 
-  {% if settings.turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ settings.turnstile_site_key }}"></div>{% endif %}
-  <button class="btn primary" type="submit">Send me a code</button>
-</form>
+    {% if settings.turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ settings.turnstile_site_key }}"></div>{% endif %}
+    <button class="btn primary block" type="submit">Send my code</button>
+  </form>
+</div>
+<p class="center muted">Already approved? <a href="/login">Sign in</a></p>
 {% endblock %}
-{% block scripts %}<script src="/static/form.js"></script>{% endblock %}

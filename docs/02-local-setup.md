@@ -7,7 +7,7 @@ Two ways to run locally. Use **stack** for the real thing (Caddy, TLS, forward_a
 1. Hosts entries: `127.0.0.1 beta.local.test admin.local.test demo.local.test` (+ one per app). `make render` prints the line.
 2. `cp deploy/.env.local.example deploy/.env`
 3. `make local` — builds the portal image, starts Caddy (TLS via internal CA on 127.0.0.1:443), portal, Mailpit (SMTP sink + UI on 127.0.0.1:8025) and every app from `deploy/apps.yml`.
-4. Browse `https://beta.local.test`. Codes: email → Mailpit, WhatsApp → `https://beta.local.test/dev/outbox` (console provider). Admin: `https://admin.local.test/admin`, sign in as `admin@example.com`.
+4. Browse `https://beta.local.test`. Codes: email → Mailpit, WhatsApp → `https://beta.local.test/dev/outbox` (console provider; requires `DEV_OUTBOX=true`, set in `.env.local.example`). Admin: `https://admin.local.test/admin`, sign in as `admin@example.com`.
 5. `./scripts/smoke-test.sh stack` runs the whole journey with curl.
 6. `make local-down` to stop; `docker volume rm beta_portal_data` to wipe local data.
 
@@ -23,7 +23,7 @@ Set its image/port in `deploy/apps.yml`, `make render && make local`. If the ima
 
 ```bash
 cd portal && pip install -r requirements-dev.txt
-PORTAL_MODE=local BASE_DOMAIN=local.test PORTAL_HOST=beta.local.test ADMIN_HOST=admin.local.test \
+PORTAL_MODE=local DEV_OUTBOX=true BASE_DOMAIN=local.test PORTAL_HOST=beta.local.test ADMIN_HOST=admin.local.test \
 COOKIE_DOMAIN=.local.test COOKIE_SECURE=false PUBLIC_SCHEME=http \
 SECRET_KEY=local-only-secret-key-not-for-production-0000000000 \
 ADMIN_IDENTIFIERS=admin@example.com ADMIN_NOTIFY_EMAIL=admin@example.com \
