@@ -192,7 +192,7 @@ def svg_hbars(items: list[dict], *, key: str, label_key: str, title: str, width:
     for i, it in enumerate(items):
         y = 4 + i * row_h
         w = (it[key] / vmax) * plot_w
-        lbl = escape(str(it[label_key]))[:28]
+        lbl = escape(str(it[label_key])[:28])
         parts.append(f'<text class="viz-label" x="{pad_l}" y="{y + 17}">{lbl}</text>')
         parts.append(f'<rect class="viz-bar" x="{pad_l + label_w}" y="{y + 5}" width="{max(w, 1):.2f}" height="14" rx="4">'
                      f'<title>{lbl}: {it[key]}</title></rect>')
@@ -203,13 +203,19 @@ def svg_hbars(items: list[dict], *, key: str, label_key: str, title: str, width:
 
 # ----------------------------------------------------------------------------- export & digest
 
+def _csv_safe(v):
+    """Neutralise spreadsheet formula injection (tester-supplied names opened in Excel/Sheets)."""
+    s = "" if v is None else str(v)
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+
 def users_csv(db: Database) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["id", "name", "email", "phone", "status", "is_admin", "created_at", "approved_at", "last_login_at", "grants"])
     for u in db.q("SELECT * FROM users ORDER BY id"):
         grants = ",".join(r["app_slug"] for r in db.q("SELECT app_slug FROM app_grants WHERE user_id=?", (u["id"],)))
-        w.writerow([u["id"], u["name"], u["email"] or "", u["phone"] or "", u["status"], u["is_admin"],
+        w.writerow([u["id"], _csv_safe(u["name"]), _csv_safe(u["email"]), _csv_safe(u["phone"]), u["status"], u["is_admin"],
                     u["created_at"], u["approved_at"] or "", u["last_login_at"] or "", grants])
     return buf.getvalue()
 

@@ -1,19 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Sign in · Beta Portal{% endblock %}
+{% from "_macros.html" import wa_icon, mail_icon, field_error %}
+{% set needs_turnstile = true %}
+{% block title %}{% if error %}Error: {% endif %}Sign in{% if via == 'email' %} with email{% endif %} · Beta Portal{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
 {% block content %}
-<h1>Sign in</h1>
-<p class="muted">Enter the email or WhatsApp number you were approved with. We'll send a one-time code — no password needed.</p>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" action="/login" class="form" novalidate data-phone-example="{{ phone_example }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <input type="hidden" name="rd" value="{{ rd or '' }}">
-  <label for="contact">Email or WhatsApp number</label>
-  <input id="contact" name="contact" type="text" inputmode="email" autocomplete="username" required autofocus
-         placeholder="name@example.com or {{ phone_example }}" data-validate="identifier" aria-describedby="contact-hint">
-  <p class="hint" id="contact-hint" data-hint-for="contact"></p>
-  {% if settings.turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ settings.turnstile_site_key }}"></div>{% endif %}
-  <button class="btn primary" type="submit">Send code</button>
-</form>
-<p class="muted">Don't have access yet? <a href="/request">Request access</a>.</p>
+<div class="panel">
+  <h1>Sign in</h1>
+  {% if via == 'email' %}
+  <p class="muted" id="login-intro">We'll email you a one-time code. No password needed.</p>
+  {% else %}
+  <p class="muted" id="login-intro">We'll send a one-time code to your WhatsApp. No password needed.</p>
+  {% endif %}
+  <form method="post" action="/login" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="rd" value="{{ rd or '' }}">
+    <input type="hidden" name="via" value="{{ via }}">
+    <div class="field">
+    {% if via == 'email' %}
+      <label for="contact">Email address</label>
+      <p class="hint" id="contact-hint">Use the email you confirmed for this beta.</p>
+      {{ field_error('contact', error) }}
+      <input id="contact" name="contact" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false"
+             required value="{{ contact or '' }}" data-check="email" {% if error %}aria-invalid="true" data-focus{% endif %}
+             aria-describedby="contact-hint{% if error %} contact-error{% endif %}">
+    {% else %}
+      <label for="contact">WhatsApp number</label>
+      <p class="hint" id="contact-hint">Include your country code, for example {{ phone_example }}.</p>
+      {{ field_error('contact', error) }}
+      <input id="contact" name="contact" type="tel" inputmode="tel" autocomplete="tel" required value="{{ contact or '' }}"
+             data-check="phone" data-example="{{ phone_example }}" {% if error %}aria-invalid="true" data-focus{% endif %}
+             aria-describedby="contact-hint{% if error %} contact-error{% endif %}">
+    {% endif %}
+      <p class="hint live" id="contact-live" aria-live="polite"></p>
+    </div>
+    {% if settings.turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ settings.turnstile_site_key }}"></div>{% endif %}
+    {% if via == 'email' %}
+    <button class="btn primary block" type="submit">{{ mail_icon() }} Email me a code</button>
+    {% else %}
+    <button class="btn wa block" type="submit">{{ wa_icon() }} Send code on WhatsApp</button>
+    {% endif %}
+  </form>
+  <p class="or" aria-hidden="true">or</p>
+  {% set q = ('&rd=' ~ (rd|urlencode)) if rd else '' %}
+  {% if via == 'email' %}
+  <a class="btn block" href="/login?via=whatsapp{{ q }}">{{ wa_icon() }} Sign in with WhatsApp instead</a>
+  {% else %}
+  <a class="btn block" href="/login?via=email{{ q }}">{{ mail_icon() }} Sign in with email instead</a>
+  {% endif %}
+</div>
+<p class="center muted">New here? <a href="/request">Request access</a></p>
 {% endblock %}
-{% block scripts %}<script src="/static/form.js"></script>{% endblock %}

@@ -1,26 +1,50 @@
 {% extends "base.html" %}
-{% block title %}Enter your code · Beta Portal{% endblock %}
+{% from "_macros.html" import field_error %}
+{% set on_wa = ident.kind == 'phone' %}
+{% set paths = {'login': '/login', 'request': '/request', 'link': '/account'} %}
+{% block title %}{% if error %}Error: {% endif %}Enter your code · Beta Portal{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
 {% block content %}
-<h1>Enter your code</h1>
-{% if purpose == 'login' %}
-  <p class="muted">If <strong>{{ ident.masked }}</strong> is approved for the beta, a 6-digit code is on its way{% if ident.kind == 'phone' %} on WhatsApp{% endif %}. Not approved yet? <a href="/request">Request access</a>.</p>
-{% else %}
-  <p class="muted">We sent a 6-digit code to <strong>{{ ident.display }}</strong>{% if ident.kind == 'phone' %} on WhatsApp{% endif %}. Enter it below to confirm your request.</p>
-{% endif %}
-{% if resent %}<p class="ok" role="status">A new code has been sent.</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" action="{{ '/login/verify' if purpose == 'login' else '/request/verify' }}" class="form">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <input type="hidden" name="identifier" value="{{ ident.value }}">
-  <input type="hidden" name="rd" value="{{ rd or '' }}">
-  <label for="code">6-digit code</label>
-  <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9 ]{6,7}" autocomplete="one-time-code" maxlength="7" required autofocus>
-  <button class="btn primary" type="submit">{{ 'Sign in' if purpose == 'login' else 'Confirm request' }}</button>
-</form>
-<form method="post" action="{{ '/login/resend' if purpose == 'login' else '/request/resend' }}" class="inline">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <input type="hidden" name="identifier" value="{{ ident.value }}">
-  <input type="hidden" name="rd" value="{{ rd or '' }}">
-  <button class="link" type="submit">Didn't get it? Send a new code</button>
-</form>
+<div class="panel">
+  <h1>Enter your code</h1>
+  {% if resent %}<p class="ok" role="status" {% if not error %}data-focus{% endif %}>{% if purpose == 'login' %}If that contact is approved, a new code is on its way.{% else %}We've sent a new code.{% endif %}</p>{% endif %}
+  <p id="code-intro">
+  {% if purpose == 'login' %}
+    If <strong>{{ ident.masked }}</strong> is approved for this beta, we've sent a 6-digit code {{ 'on WhatsApp' if on_wa else 'by email' }}.
+  {% else %}
+    We've sent a 6-digit code to <strong>{{ ident.display }}</strong> {{ 'on WhatsApp' if on_wa else 'by email' }}.
+  {% endif %}
+  </p>
+  <form method="post" action="{{ paths[purpose] }}/verify" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="identifier" value="{{ ident.value }}">
+    <input type="hidden" name="rd" value="{{ rd or '' }}">
+    <div class="field">
+      <label for="code">6-digit code</label>
+      <p class="hint" id="code-hint">The code works for {{ minutes }} minutes. You can paste it.</p>
+      {{ field_error('code', error) }}
+      <input id="code" class="code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
+             maxlength="7" required {% if error %}aria-invalid="true" data-focus{% elif not resent %}autofocus{% endif %}
+             aria-describedby="code-intro code-hint{% if error %} code-error{% endif %}">
+    </div>
+    <button class="btn primary block" type="submit">{{ {'login': 'Sign in', 'request': 'Confirm my request', 'link': 'Confirm'}[purpose] }}</button>
+  </form>
+  <form method="post" action="{{ paths[purpose] }}/resend" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="identifier" value="{{ ident.value }}">
+    <input type="hidden" name="rd" value="{{ rd or '' }}">
+    <button class="link" type="submit">Didn't get it? Send a new code</button>
+  </form>
+  {% if purpose == 'login' %}
+  {% set q = ('&rd=' ~ (rd|urlencode)) if rd else '' %}
+  <p class="small muted">
+    {% if on_wa %}<a href="/login?via=email{{ q }}">Sign in with email instead</a>{% else %}<a href="/login?via=whatsapp{{ q }}">Sign in with WhatsApp instead</a>{% endif %}
+    · Not approved yet? <a href="/request">Request access</a>
+  </p>
+  {% elif purpose == 'request' %}
+  <p class="small muted">Wrong contact? <a href="/request">Start again</a></p>
+  {% else %}
+  <p class="small muted"><a href="/account">Back to sign-in options</a></p>
+  {% endif %}
+</div>
 {% endblock %}

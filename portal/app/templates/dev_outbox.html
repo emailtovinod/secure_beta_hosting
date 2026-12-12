@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Dev outbox · Beta Portal{% endblock %}
 {% block content %}
-<h1>Dev outbox <span class="tag">local mode only</span></h1>
-<p class="muted">Messages the console providers would have sent. Newest first. Also as JSON at <code>/dev/outbox.json</code>.</p>
+<h1>Dev outbox <span class="tag warn">local mode only</span></h1>
+<p class="muted">Messages the console providers would have sent, newest first. Also as JSON at <code>/dev/outbox.json</code>.</p>
 {% for m in messages %}
 <article class="card">
   <p><span class="tag">{{ m.channel }}</span> to <strong>{{ m.to }}</strong> — {{ m.subject }}</p>

@@ -1,17 +1,22 @@
 {% extends "base.html" %}
-{% block title %}No access yet · Beta Portal{% endblock %}
+{% block title %}Request access to {{ app.name }} · Beta Portal{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
 {% block content %}
-<h1>{{ app.name }}</h1>
-<p>You're signed in, but <strong>{{ app.name }}</strong> needs a separate approval.</p>
-{% if pending %}
-  <p class="ok">Your request for this app is pending. We'll let you know once it's reviewed.</p>
-{% else %}
-  <form method="post" action="/apps/{{ app.slug }}/request" class="form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="message">Anything the team should know? <span class="muted">(optional)</span></label>
-    <textarea id="message" name="message" rows="2" maxlength="1000"></textarea>
-    <button class="btn primary" type="submit">Request access to {{ app.name }}</button>
-  </form>
-{% endif %}
-<p><a href="/apps">← Back to my apps</a></p>
+<div class="panel">
+  <h1>{{ app.name }}</h1>
+  {% if pending %}
+    <p class="ok" role="status">Your request for this app is waiting for review. We'll let you know once it's decided.</p>
+  {% else %}
+    <p>You're signed in, but <strong>{{ app.name }}</strong> needs its own approval.</p>
+    <form method="post" action="/apps/{{ app.slug }}/request" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="message">Anything the team should know? <span class="opt">(optional)</span></label>
+        <textarea id="message" name="message" rows="2" maxlength="1000"></textarea>
+      </div>
+      <button class="btn primary block" type="submit">Request access</button>
+    </form>
+  {% endif %}
+  <p><a href="/apps">Back to my apps</a></p>
+</div>
 {% endblock %}

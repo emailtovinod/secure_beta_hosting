@@ -4,16 +4,16 @@
 {% set active = 'users' %}{% include "admin/_nav.html" %}
 <h1>Testers</h1>
 <form method="get" class="filters inline">
-  <input type="search" name="q" value="{{ q }}" placeholder="search name, email, phone">
-  <select name="status">
+  <input type="search" name="q" value="{{ q }}" aria-label="Search testers by name, email or phone" placeholder="Search name, email, phone">
+  <select name="status" aria-label="Filter by status">
     <option value="">any status</option>
     {% for st in ['pending','approved','denied','revoked'] %}<option value="{{ st }}" {% if status==st %}selected{% endif %}>{{ st }}</option>{% endfor %}
   </select>
   <button class="btn small" type="submit">Filter</button>
   <a class="btn small" href="/admin/export/users.csv">Export CSV</a>
 </form>
-<table class="tbl">
-<thead><tr><th>Name</th><th>Email</th><th>WhatsApp</th><th>Status</th><th>Joined</th><th>Last sign-in</th></tr></thead>
+<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl">
+<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">WhatsApp</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Last sign-in</th></tr></thead>
 <tbody>
 {% for u in rows %}
 <tr>
@@ -24,5 +24,5 @@
   <td class="nowrap">{{ (u.last_login_at or '')[:16].replace('T',' ') }}</td>
 </tr>
 {% else %}<tr><td colspan="6" class="muted">No testers match.</td></tr>{% endfor %}
-</tbody></table>
+</tbody></table></div>
 {% endblock %}

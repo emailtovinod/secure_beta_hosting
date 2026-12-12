@@ -4,8 +4,8 @@
 {% set active = 'users' %}{% include "admin/_nav.html" %}
 <h1>{{ u.name or 'Tester' }} <span class="tag {{ u.status }}">{{ u.status }}</span>{% if u.is_admin %} <span class="tag">admin</span>{% endif %}</h1>
 <dl class="kv">
-  <dt>Email</dt><dd>{{ u.email or '—' }}</dd>
-  <dt>WhatsApp</dt><dd>{{ u.phone or '—' }}</dd>
+  <dt>Email</dt><dd>{{ u.email or '—' }}{% if u.email and not u.email_verified %} <span class="tag warn">not confirmed</span>{% endif %}</dd>
+  <dt>WhatsApp</dt><dd>{{ u.phone or '—' }}{% if u.phone and not u.phone_verified %} <span class="tag warn">not confirmed</span>{% endif %}</dd>
   <dt>Joined</dt><dd>{{ u.created_at }}</dd>
   <dt>Approved</dt><dd>{{ u.approved_at or '—' }}</dd>
   <dt>Last sign-in</dt><dd>{{ u.last_login_at or '—' }}</dd>
@@ -36,15 +36,15 @@
 </form>
 </div>
 <h2>Usage</h2>
-{% if usage %}<table class="tbl"><thead><tr><th>App</th><th>Requests</th><th>Last active day</th></tr></thead><tbody>
-{% for r in usage %}<tr><td>{{ r.app_slug }}</td><td>{{ r.requests }}</td><td>{{ r.last_day }}</td></tr>{% endfor %}</tbody></table>
+{% if usage %}<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl"><thead><tr><th scope="col">App</th><th scope="col">Requests</th><th scope="col">Last active day</th></tr></thead><tbody>
+{% for r in usage %}<tr><td>{{ r.app_slug }}</td><td>{{ r.requests }}</td><td>{{ r.last_day }}</td></tr>{% endfor %}</tbody></table></div>
 {% else %}<p class="muted">No rolled-up usage yet.</p>{% endif %}
 <h2>Requests</h2>
-<table class="tbl"><thead><tr><th>When</th><th>Apps</th><th>Status</th><th>Message</th></tr></thead><tbody>
+<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl"><thead><tr><th scope="col">When</th><th scope="col">Apps</th><th scope="col">Status</th><th scope="col">Message</th></tr></thead><tbody>
 {% for r in reqs %}<tr><td class="nowrap"><a href="/admin/requests/{{ r.id }}">{{ r.created_at[:16].replace('T',' ') }}</a></td><td>{{ json.loads(r.requested_apps)|join(', ') }}</td><td><span class="tag {{ r.status }}">{{ r.status }}</span></td><td class="clip">{{ r.message }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">None.</td></tr>{% endfor %}</tbody></table>
+{% else %}<tr><td colspan="4" class="muted">None.</td></tr>{% endfor %}</tbody></table></div>
 <h2>Active sessions ({{ sess|length }})</h2>
-<table class="tbl"><thead><tr><th>Started</th><th>Last seen</th><th>Browser</th></tr></thead><tbody>
+<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Started</th><th scope="col">Last seen</th><th scope="col">Browser</th></tr></thead><tbody>
 {% for s in sess %}<tr><td class="nowrap">{{ s.created_at[:16].replace('T',' ') }}</td><td class="nowrap">{{ s.last_seen_at[:16].replace('T',' ') }}</td><td class="clip">{{ s.user_agent }}</td></tr>
-{% else %}<tr><td colspan="3" class="muted">None.</td></tr>{% endfor %}</tbody></table>
+{% else %}<tr><td colspan="3" class="muted">None.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

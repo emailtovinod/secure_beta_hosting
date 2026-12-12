@@ -48,7 +48,8 @@ def _local_now(settings: Settings) -> datetime:
 
 
 def _request_with_user(db: Database, req_id: int):
-    r = db.one("SELECT r.*, u.name AS user_name, u.email, u.phone, u.status AS user_status FROM access_requests r "
+    r = db.one("SELECT r.*, u.name AS user_name, u.email, u.phone, u.email_verified, u.phone_verified, "
+               "u.status AS user_status FROM access_requests r "
                "JOIN users u ON u.id=r.user_id WHERE r.id=?", (req_id,))
     if not r:
         raise HTTPException(status_code=404)
@@ -107,7 +108,7 @@ async def approve(request: Request, req_id: int, grants: list[str] = Form([]), n
     links = "\n".join(f"  - {a['name']}: {settings.app_url(a['slug'])}" for a in mine) or "  (none yet)"
     await notify.to_user(settings, user, "Your beta access is approved",
                          f"Hi {user['name'] or ''},\n\nYou're in. Sign in at {settings.portal_url}/login "
-                         f"using this contact; we'll send you a one-time code.\n\nYour apps:\n{links}\n\n"
+                         f"with your WhatsApp number or email; we'll send you a one-time code.\n\nYour apps:\n{links}\n\n"
                          "Please don't share these links. Thanks for testing!")
     return RedirectResponse("/admin/requests", status_code=303)
 
@@ -183,7 +184,7 @@ async def user_status(request: Request, user_id: int, action: str = Form(...), n
         db.audit("user.approved", actor=admin["id"], target=f"user:{user_id}")
         if notify_user == "yes":
             await notify.to_user(settings, u, "Your beta access is active",
-                                 f"You can sign in at {settings.portal_url}/login with this contact.")
+                                 f"You can sign in at {settings.portal_url}/login with your WhatsApp number or email.")
     elif action == "logout_all":
         sessions.destroy_all(db, user_id)
         db.audit("user.sessions_cleared", actor=admin["id"], target=f"user:{user_id}")

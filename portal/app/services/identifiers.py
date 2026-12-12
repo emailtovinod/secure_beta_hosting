@@ -53,12 +53,30 @@ def example_phone(region: str) -> str:
     return EXAMPLES.get(region.upper(), "+1 415 555 0132")
 
 
-def classify(raw: str, default_region: str = "IN") -> Identifier:
-    """Return a canonical Identifier or raise InvalidIdentifier with a helpful message."""
+def clean_text(raw: str, limit: int) -> str:
+    """Single-line, printable text: collapses whitespace and drops control characters (names end up in
+    email subjects and HTTP headers)."""
+    s = "".join(ch if ch.isprintable() else " " for ch in (raw or ""))
+    return " ".join(s.split())[:limit]
+
+
+def classify(raw: str, default_region: str = "IN", expect: Kind | None = None) -> Identifier:
+    """Return a canonical Identifier or raise InvalidIdentifier with a helpful message.
+    `expect` tailors the prompts to the field the person typed into (WhatsApp number or email)."""
     s = (raw or "").strip()
     ex = example_phone(default_region)
+    if len(s) > 254:
+        raise InvalidIdentifier("That's too long. Check it and try again.", expect)
     if not s:
+        if expect == "phone":
+            raise InvalidIdentifier(f"Enter your WhatsApp number with country code, e.g. {ex}.", "phone")
+        if expect == "email":
+            raise InvalidIdentifier("Enter your email address, e.g. name@example.com.", "email")
         raise InvalidIdentifier("Enter your email address or WhatsApp mobile number.")
+    if expect == "email" and "@" not in s:
+        raise InvalidIdentifier("That doesn't look like an email address. Example: name@example.com", "email")
+    if expect == "phone" and "@" in s:
+        raise InvalidIdentifier(f"That looks like an email address. Enter a WhatsApp number here, e.g. {ex}.", "phone")
 
     if "@" in s:
         try:

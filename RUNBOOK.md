@@ -92,7 +92,7 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.yml -f deploy/gen
 
 **1.6 Walk the tester journey in a browser**
 1. Open `https://beta.local.test` → **Request access**. Type a phone number without `+` and watch the prompt ask for a country code; type an email with a typo and watch the prompt. Submit.
-2. The OTP arrives in **Mailpit** at `http://127.0.0.1:8025` (email) or on the portal's **dev outbox** at `https://beta.local.test/dev/outbox` (WhatsApp numbers, console provider).
+2. The OTP arrives in **Mailpit** at `http://127.0.0.1:8025` (email) or on the portal's **dev outbox** at `https://beta.local.test/dev/outbox` (WhatsApp numbers, console provider; needs `DEV_OUTBOX=true`, which the local example sets).
 3. Enter the code → "your request is in". Mailpit now also holds the **admin notification** with a review link.
 4. Open `https://beta.local.test/login`, sign in as `admin@example.com` (code from Mailpit), then go to `https://admin.local.test/admin` → **Requests** → **Review** → **Approve & notify**. Mailpit shows the tester's approval email.
 5. Sign out, sign in as the tester → **My apps** → **Open Demo App** → `https://demo.local.test` shows the whoami page including the `X-Beta-User-Email` header the portal injected. That header is what any of your apps can trust.
@@ -184,7 +184,7 @@ Optional additional settings per hostname (→ **Additional application settings
 
 **4.3 Put the token on the server**: `deploy/.env` → `TUNNEL_TOKEN=<token>`. Keep the file `chmod 600`; anyone with the token can run your tunnel.
 
-**4.4 First production start.** For this connectivity check keep `PORTAL_MODE=local` and `EMAIL_PROVIDER=console` / `WHATSAPP_PROVIDER=console` in `deploy/.env` (prod mode refuses to start until Phases 5–7 have filled in real providers and Turnstile; you switch to `prod` in 7.7).
+**4.4 First production start.** For this connectivity check keep `PORTAL_MODE=local` and `EMAIL_PROVIDER=console` / `WHATSAPP_PROVIDER=console` in `deploy/.env`, and **keep `DEV_OUTBOX=false`**: the stack is reachable from the internet during this step, and the dev outbox would show sign-in codes (including the admin's) to anyone. Read codes from `make logs` instead. In local mode the portal is not hardened, so do this step briefly and do not invite anyone yet (prod mode refuses to start until Phases 5–7 have filled in real providers and Turnstile; you switch to `prod` in 7.7).
 ```bash
 make render
 make caddy-validate      # both Caddyfiles parse

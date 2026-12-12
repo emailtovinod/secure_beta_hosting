@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import wa_icon, mail_icon, field_error %}
+{% block title %}{% if error %}Error: {% endif %}Sign-in options · Beta Portal{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1>Sign-in options</h1>
+  {% if added %}<p class="ok" role="status" data-focus>{{ 'WhatsApp number' if added == 'phone' else 'Email address' }} confirmed. You can now sign in with it.</p>{% endif %}
+  <p class="muted">WhatsApp is the quickest way in. Add an email as a backup, so you can still sign in if you change your number.</p>
+  <ul class="methods">
+    <li>
+      <span class="ico wa">{{ wa_icon() }}</span>
+      <span class="what"><strong>WhatsApp</strong>{% if user.phone and user.phone_verified %}{{ user.phone }}{% else %}Not set up yet{% endif %}</span>
+      {% if user.phone and user.phone_verified %}<span class="tag good">Ready</span>{% endif %}
+    </li>
+    <li>
+      <span class="ico">{{ mail_icon() }}</span>
+      <span class="what"><strong>Email</strong>{% if user.email and user.email_verified %}{{ user.email }}{% else %}Not set up yet{% endif %}</span>
+      {% if user.email and user.email_verified %}<span class="tag good">Ready</span>{% endif %}
+    </li>
+  </ul>
+
+  {% if not (user.phone and user.phone_verified) %}
+  <form method="post" action="/account/contact" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="phone">
+    {% set err = error if error_kind == 'phone' else '' %}
+    <div class="field">
+      <label for="phone">Add your WhatsApp number</label>
+      <p class="hint" id="phone-hint">Include your country code, for example {{ phone_example }}. We'll send a code to confirm it.</p>
+      {{ field_error('phone', err) }}
+      <input id="phone" name="contact" type="tel" inputmode="tel" autocomplete="tel" required
+             value="{{ (contact if error_kind == 'phone' else '') or user.phone or '' }}" data-check="phone" data-example="{{ phone_example }}"
+             {% if err %}aria-invalid="true" data-focus{% endif %} aria-describedby="phone-hint{% if err %} phone-error{% endif %}">
+      <p class="hint live" id="phone-live" aria-live="polite"></p>
+    </div>
+    <button class="btn wa block" type="submit">{{ wa_icon() }} Send code on WhatsApp</button>
+  </form>
+  {% endif %}
+
+  {% if not (user.email and user.email_verified) %}
+  <form method="post" action="/account/contact" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="email">
+    {% set err = error if error_kind == 'email' else '' %}
+    <div class="field">
+      <label for="email">Add your email address</label>
+      <p class="hint" id="email-hint">We'll email a code to confirm it.</p>
+      {{ field_error('email', err) }}
+      <input id="email" name="contact" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required
+             value="{{ (contact if error_kind == 'email' else '') or user.email or '' }}" data-check="email"
+             {% if err %}aria-invalid="true" data-focus{% endif %} aria-describedby="email-hint{% if err %} email-error{% endif %}">
+      <p class="hint live" id="email-live" aria-live="polite"></p>
+    </div>
+    <button class="btn primary block" type="submit">{{ mail_icon() }} Email me a code</button>
+  </form>
+  {% endif %}
+
+  <p class="small muted">Need to change a confirmed contact? Ask the team, and they'll help.</p>
+</div>
+{% endblock %}

@@ -19,17 +19,25 @@ Attackers on the internet scanning and probing; curious or compromised testers; 
 | Optional: geo-restriction custom rule, WARP/device posture for admin | optional |
 
 ## Portal application
-- OTP: 6 digits, HMAC-SHA256 hashed with `SECRET_KEY`, 10-minute expiry, 5 attempts then invalidated, resend cooldown, superseding codes invalidate older ones, constant-time comparison.
-- Neutral responses on login (no account enumeration); request form only confirms status for the identifier being verified.
-- Sessions: 32-byte random token, SHA-256 at rest, sliding 7-day expiry, max 5 concurrent, revoked on admin action; cookie `HttpOnly; Secure; SameSite=Lax; Domain=.<domain>`.
-- CSRF: signed double-submit token on every POST.
-- Open-redirect protection: `rd` must be a relative path or a URL under `<domain>`.
-- Headers: strict CSP (`script-src 'self' challenges.cloudflare.com`), `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, `Cache-Control: no-store`; Caddy removes `Server`.
-- Rate limits per IP and per identifier on request/login/verify/resend; Turnstile on form POSTs.
-- Admin: role from `ADMIN_IDENTIFIERS` only (synced at start; UI cannot create admins), admin hostname only, Access JWT validation, audit log of every decision.
+- **Sign-in**: WhatsApp code first, email code as the alternative. Only a contact whose owner has confirmed a code can sign in or receive notifications. A second contact typed on the request form is stored as *not confirmed* (shown as such to admins), cannot block its real owner from registering, and becomes usable only after its owner confirms it under *Sign-in options*.
+- **OTP**: 6 digits, HMAC-SHA256 hashed with `SECRET_KEY`, 10-minute expiry, 5 wrong guesses then invalidated, resend cooldown, superseding codes invalidate older ones, constant-time comparison. Per contact and per 24 hours: at most `OTP_DAILY_CODE_CAP` codes sent (15) and `OTP_DAILY_ATTEMPT_CAP` wrong guesses across all codes (20), so asking for fresh codes does not buy more guesses. Trade-off: someone who knows a tester's number can use up that tester's daily allowance; Turnstile and the per-IP limits make this costly, and the other channel still works.
+- **No account enumeration**: sign-in shows the same page with the same timing whether or not the contact is approved (the code is delivered after the response is sent, and delivery errors are only logged).
+- **Sessions**: 32-byte random token, SHA-256 at rest, sliding 7-day expiry, max 5 concurrent, revoked on admin action; cookie `HttpOnly; Secure; SameSite=Lax; Domain=.<domain>`.
+- **CSRF**: signed double-submit token on every POST **and** an origin check: the `Origin` (or `Referer` / `Sec-Fetch-Site`) of a form post must be the portal or admin host. The beta apps live on sibling subdomains, which browsers treat as the same *site*: without this check a compromised app could post forms as a signed-in admin.
+- **Redirects**: `rd` must be a relative path or a URL under `<domain>`; backslashes and control characters are rejected (browsers read `/\evil.com` as `//evil.com`).
+- **Host trust**: admin pages are served only when the real `Host` is `ADMIN_HOST`; `X-Forwarded-Host` is ignored there. For the forward-auth call Caddy deletes any client-sent `X-Forwarded-Host` and sets its own, so a tester cannot make the portal authorise one app while Caddy serves another.
+- **Apps never see portal cookies**: Caddy removes `beta_session` and `beta_csrf` from the `Cookie` header before proxying to an app, so a buggy or malicious app cannot capture a tester's or admin's portal session. Identity reaches apps only through the `X-Beta-*` headers, which Caddy strips from client requests first.
+- **Headers**: strict CSP (`script-src 'self' challenges.cloudflare.com`, no inline script or style, `base-uri 'none'`, `form-action` limited to `<domain>`), HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, COOP/CORP `same-origin`, `Cache-Control: no-store` on pages; Caddy removes `Server` and caps request bodies at 256 KB on the portal and admin hosts.
+- Rate limits per IP and per contact on request/sign-in/verify/resend (bounded memory); Turnstile on the public form POSTs.
+- Admin: role from `ADMIN_IDENTIFIERS` only (synced at start; UI cannot create admins), admin hostname only, Access JWT validation, audit log of every decision. CSV exports neutralise spreadsheet formulas in tester-supplied names.
 - Webhook: HMAC `X-Hub-Signature-256` with the Meta app secret; verification handshake token.
-- Prod guard: refuses to start with console providers, weak/default secret, missing Turnstile, insecure cookies, missing admin.
-- Dependencies pinned in `portal/requirements.txt`; image runs as UID 10001 with a read-only root FS.
+- **Fail closed**: an unset `PORTAL_MODE` means `prod`. Prod refuses to start with console providers, a weak/default secret, missing Turnstile or WhatsApp credentials, insecure cookies, non-HTTPS scheme, mismatched domains, half-configured Cloudflare Access, or out-of-range OTP/session settings. The dev outbox needs both `PORTAL_MODE=local` and `DEV_OUTBOX=true`.
+- Dependencies pinned in `portal/requirements.txt` and checked with `pip-audit` (re-run it before each release: `pip install pip-audit && pip-audit -r portal/requirements.txt`); image runs as UID 10001 with a read-only root FS.
+
+### Known limits (accepted for a small beta)
+- Apps share the parent domain with the portal. A hostile app can still *set* cookies for `.<domain>` (for example to swap a visitor into the attacker's own tester session). Only host images you trust, keep `egress: false`, and consider a separate registrable domain for apps you do not control.
+- Rate limits live in memory and reset when the portal restarts; the daily OTP caps are stored in the database and do not.
+- The forward-auth fix relies on the shipped Caddyfile. If you put a different proxy in front of the portal, make sure it overwrites `X-Forwarded-Host` and strips the portal cookies too.
 
 ## Containers (Compose)
 - No published ports in production; three internal networks separate tunnel/portal/apps; apps have no internet unless `egress: true`.

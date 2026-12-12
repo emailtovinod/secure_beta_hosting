@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · Beta Portal{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-{% if message %}<p>{{ message }}</p>{% endif %}
-<p><a href="/">← Home</a></p>
+<div class="panel">
+  <h1>{{ title }}</h1>
+  {% if message %}<p>{{ message }}</p>{% endif %}
+  <p><a class="btn" href="{{ settings.portal_url }}/">Go to the home page</a></p>
+</div>
 {% endblock %}

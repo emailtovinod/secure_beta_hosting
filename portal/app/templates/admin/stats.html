@@ -4,8 +4,8 @@
 {% set active = 'stats' %}{% include "admin/_nav.html" %}
 <h1>Usage</h1>
 <form method="get" class="filters inline">
-  <select name="app"><option value="">all apps</option>{% for a in apps %}<option value="{{ a.slug }}" {% if app==a.slug %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select>
-  <select name="days">{% for d in [7,14,30,90,180] %}<option value="{{ d }}" {% if days==d %}selected{% endif %}>last {{ d }} days</option>{% endfor %}</select>
+  <select name="app" aria-label="App"><option value="">all apps</option>{% for a in apps %}<option value="{{ a.slug }}" {% if app==a.slug %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select>
+  <select name="days" aria-label="Period">{% for d in [7,14,30,90,180] %}<option value="{{ d }}" {% if days==d %}selected{% endif %}>last {{ d }} days</option>{% endfor %}</select>
   <button class="btn small" type="submit">Apply</button>
   <a class="btn small" href="/admin/export/usage.csv">Export CSV</a>
   <a class="btn small" href="/admin/digest/preview">Preview digest</a>
@@ -26,9 +26,9 @@
 <h2>Most active testers</h2>
 {% if s.top_users %}
 <figure class="viz-root wide">{{ chart_users|safe }}</figure>
-<table class="tbl"><thead><tr><th>Tester</th><th>Requests</th><th>Active days</th><th>Last active</th></tr></thead><tbody>
+<div class="table-wrap" role="group" aria-label="Table, scrolls sideways on small screens" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Tester</th><th scope="col">Requests</th><th scope="col">Active days</th><th scope="col">Last active</th></tr></thead><tbody>
 {% for u in s.top_users %}<tr><td><a href="/admin/users/{{ u.user_id }}">{{ u.label }}</a></td><td>{{ u.requests }}</td><td>{{ u.active_days }}</td><td>{{ u.last_day }}</td></tr>{% endfor %}
-</tbody></table>
+</tbody></table></div>
 {% else %}<p class="muted">No activity yet.</p>{% endif %}
 <p class="muted small">Traffic, threat and bot analytics live in the Cloudflare dashboard (Analytics &amp; Logs → Traffic / Security). Counts here are app requests that passed the portal gate, excluding static assets.</p>
 {% endblock %}

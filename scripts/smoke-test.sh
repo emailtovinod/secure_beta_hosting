@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end smoke test of the portal gate. Works in two modes:
-#   bare  (default) — portal running directly:  cd portal && PORTAL_MODE=local ... uvicorn app.main:app
+#   bare  (default) — portal running directly:  cd portal && PORTAL_MODE=local DEV_OUTBOX=true ... uvicorn app.main:app
 #                     ./scripts/smoke-test.sh bare http://127.0.0.1:8000
 #   stack            — full local compose stack (Caddy TLS, hosts entries):
 #                     ./scripts/smoke-test.sh stack
@@ -53,7 +53,7 @@ req GET "$PORTAL_HOST" /healthz >/dev/null; expect 200 "portal healthz"
 page=$(req GET "$PORTAL_HOST" /request); expect 200 "request form"
 T=$(echo "$page" | csrf)
 req POST "$PORTAL_HOST" /request --data-urlencode "csrf_token=$T" --data-urlencode "name=Smoke Tester" \
-  --data-urlencode "contact=$TESTER" --data-urlencode "apps=$APP_SLUG" --data-urlencode "consent=yes" \
+  --data-urlencode "email=$TESTER" --data-urlencode "apps=$APP_SLUG" --data-urlencode "consent=yes" \
   --data-urlencode "message=smoke" >/dev/null; expect 200 "request submitted (OTP sent)"
 CODE=$(code_for "$TESTER")
 req POST "$PORTAL_HOST" /request/verify --data-urlencode "csrf_token=$T" --data-urlencode "identifier=$TESTER" \
@@ -61,7 +61,7 @@ req POST "$PORTAL_HOST" /request/verify --data-urlencode "csrf_token=$T" --data-
 
 # login before approval must not grant a session
 page=$(req GET "$PORTAL_HOST" /login); T=$(echo "$page" | csrf)
-req POST "$PORTAL_HOST" /login --data-urlencode "csrf_token=$T" --data-urlencode "contact=$TESTER" >/dev/null; expect 200 "login (unapproved) neutral page"
+req POST "$PORTAL_HOST" /login --data-urlencode "csrf_token=$T" --data-urlencode "via=email" --data-urlencode "contact=$TESTER" >/dev/null; expect 200 "login (unapproved) neutral page"
 req POST "$PORTAL_HOST" /login/verify --data-urlencode "csrf_token=$T" --data-urlencode "identifier=$TESTER" --data-urlencode "code=000000" >/dev/null; expect 400 "bogus code rejected"
 
 # forward_auth anonymous
@@ -73,7 +73,7 @@ fi
 
 # admin approves
 page=$(req GET "$PORTAL_HOST" /login); T=$(echo "$page" | csrf)
-req POST "$PORTAL_HOST" /login --data-urlencode "csrf_token=$T" --data-urlencode "contact=$ADMIN_ID" >/dev/null; expect 200 "admin login OTP"
+req POST "$PORTAL_HOST" /login --data-urlencode "csrf_token=$T" --data-urlencode "via=email" --data-urlencode "contact=$ADMIN_ID" >/dev/null; expect 200 "admin login OTP"
 CODE=$(code_for "$ADMIN_ID")
 req POST "$PORTAL_HOST" /login/verify --data-urlencode "csrf_token=$T" --data-urlencode "identifier=$ADMIN_ID" --data-urlencode "code=$CODE" >/dev/null; expect 303 "admin session"
 page=$(req GET "$ADMIN_HOST" /admin/requests); expect 200 "admin requests page"
@@ -85,7 +85,7 @@ req GET "$ADMIN_HOST" /admin/stats >/dev/null; expect 200 "admin stats page"
 
 # tester logs in and reaches the app
 page=$(req GET "$PORTAL_HOST" /login); T=$(echo "$page" | csrf)
-req POST "$PORTAL_HOST" /login --data-urlencode "csrf_token=$T" --data-urlencode "contact=$TESTER" >/dev/null; expect 200 "tester login OTP"
+req POST "$PORTAL_HOST" /login --data-urlencode "csrf_token=$T" --data-urlencode "via=email" --data-urlencode "contact=$TESTER" >/dev/null; expect 200 "tester login OTP"
 CODE=$(code_for "$TESTER")
 req POST "$PORTAL_HOST" /login/verify --data-urlencode "csrf_token=$T" --data-urlencode "identifier=$TESTER" --data-urlencode "code=$CODE" >/dev/null; expect 303 "tester session"
 page=$(req GET "$PORTAL_HOST" /apps); expect 200 "launcher"

@@ -1,19 +1,30 @@
 {% extends "base.html" %}
+{% from "_macros.html" import wa_icon %}
+{% block title %}Beta Portal · Private beta{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Private beta</h1>
-  <p class="lead">We're testing new apps with a small group. Ask for access, and once approved you'll sign in with a one-time code sent to your email or WhatsApp.</p>
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title">Try what's next, <span class="grad">before everyone else.</span></h1>
+  <p class="lead">A private beta for a small group of testers. Sign in with a one-time code on WhatsApp. No passwords, no app to install.</p>
   <p class="actions">
+    <a class="btn wa" href="/login">{{ wa_icon() }} Sign in with WhatsApp</a>
     <a class="btn primary" href="/request">Request access</a>
-    <a class="btn" href="/login">I already have access</a>
   </p>
+  <p class="small muted">No WhatsApp? <a href="/login?via=email">Sign in with email</a></p>
+</section>
+<section aria-labelledby="how-title">
+  <h2 id="how-title">How it works</h2>
+  <ol class="steps">
+    <li><strong>Ask for access</strong><span>Tell us your name and WhatsApp number or email.</span></li>
+    <li><strong>Get approved</strong><span>We review requests and message you back.</span></li>
+    <li><strong>Sign in with a code</strong><span>Open your apps. No password to remember.</span></li>
+  </ol>
 </section>
 {% if apps %}
-<section>
-  <h2>Apps in this beta</h2>
+<section aria-labelledby="apps-title">
+  <h2 id="apps-title">In this beta</h2>
   <ul class="cards">
   {% for a in apps %}
-    <li class="card"><strong>{{ a.name }}</strong>{% if a.description %}<p>{{ a.description }}</p>{% endif %}</li>
+    <li class="card"><span class="avatar" aria-hidden="true">{{ a.name[:1]|upper }}</span><h3>{{ a.name }}</h3>{% if a.description %}<p>{{ a.description }}</p>{% endif %}</li>
   {% endfor %}
   </ul>
 </section>

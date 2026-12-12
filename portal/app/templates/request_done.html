@@ -1,14 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Request received · Beta Portal{% endblock %}
+{% block title %}{{ {'submitted': 'Request received', 'already_approved': 'You already have access'}.get(state, 'Request pending') }} · Beta Portal{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
 {% block content %}
+<div class="panel">
 {% if state == 'submitted' %}
-  <h1>Thanks — your request is in</h1>
-  <p>We've confirmed <strong>{{ ident.display }}</strong> and sent your request to the team. You'll get a message on the same channel once it's reviewed. There's nothing else to do right now.</p>
+  <h1>You're on the list</h1>
+  <p>We've confirmed <strong>{{ ident.display }}</strong> and sent your request to the team. We'll message you there once it's reviewed. There's nothing else to do right now.</p>
 {% elif state == 'already_approved' %}
   <h1>You already have access</h1>
-  <p><strong>{{ ident.display }}</strong> is approved. <a class="btn primary" href="/login">Sign in</a></p>
+  <p><strong>{{ ident.display }}</strong> is approved.</p>
+  <p><a class="btn primary" href="/login{{ '?via=email' if ident.kind == 'email' else '' }}">Sign in</a></p>
 {% else %}
-  <h1>Your request is already pending</h1>
-  <p>We have a request for <strong>{{ ident.display }}</strong> waiting for review. We'll let you know as soon as it's decided.</p>
+  <h1>Your request is pending</h1>
+  <p>We already have a request for <strong>{{ ident.display }}</strong> waiting for review. We'll let you know as soon as it's decided.</p>
 {% endif %}
+</div>
 {% endblock %}
