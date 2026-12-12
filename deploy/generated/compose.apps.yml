@@ -27,3 +27,37 @@ services:
       beta.app: demo
       beta.port: '80'
       beta.access: approved
+  app_morse:
+    image: ghcr.io/emailtovinod/ditdash:beta
+    restart: unless-stopped
+    networks:
+    - apps
+    read_only: true
+    tmpfs:
+    - /tmp
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: '1.0'
+          pids: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    labels:
+      beta.app: morse
+      beta.port: '8080'
+      beta.access: approved
+    environment:
+      PORTAL_MODE: '1'
+      PORTAL_URL: https://${PORTAL_HOST}
+    volumes:
+    - ditdash_data:/data
+volumes:
+  ditdash_data: null
